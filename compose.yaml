@@ -1,0 +1,32 @@
+# `docker compose up --build` starts PostgreSQL and the API. Swagger UI: http://localhost:8080/swagger-ui.html
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ticketing
+      POSTGRES_USER: ticketing
+      POSTGRES_PASSWORD: ticketing
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketing -d ticketing"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy   # wait until Postgres accepts connections
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/ticketing
+      DB_USER: ticketing
+      DB_PASSWORD: ticketing
+      # Local demo secret. Override with JWT_SECRET=... (>= 32 bytes) for anything real.
+      JWT_SECRET: ${JWT_SECRET:-compose-demo-secret-change-me-compose-demo-secret}
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
