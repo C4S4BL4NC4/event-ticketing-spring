@@ -30,4 +30,10 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
     @Query("update Seat s set s.status = com.java.eventticketingspring.seat.SeatStatus.AVAILABLE, s.version = s.version + 1 "
             + "where s.id = :id and s.status = com.java.eventticketingspring.seat.SeatStatus.HELD")
     int release(@Param("id") Long id);
+
+    /** Bulk version of {@link #release}, used by the expiry sweeper. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Seat s set s.status = com.java.eventticketingspring.seat.SeatStatus.AVAILABLE, s.version = s.version + 1 "
+            + "where s.id in :ids and s.status = com.java.eventticketingspring.seat.SeatStatus.HELD")
+    int releaseAll(@Param("ids") java.util.Collection<Long> ids);
 }

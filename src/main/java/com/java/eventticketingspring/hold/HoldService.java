@@ -20,14 +20,16 @@ public class HoldService {
     private final SeatRepository seats;
     private final SeatHoldRepository holds;
     private final EventService events;
+    private final HoldExpiryService expiry;
     private final Clock clock;
     private final Duration ttl;
 
-    public HoldService(SeatRepository seats, SeatHoldRepository holds, EventService events, Clock clock,
-                       @Value("${app.holds.ttl-minutes:10}") long ttlMinutes) {
+    public HoldService(SeatRepository seats, SeatHoldRepository holds, EventService events, HoldExpiryService expiry,
+                       Clock clock, @Value("${app.holds.ttl-minutes:10}") long ttlMinutes) {
         this.seats = seats;
         this.holds = holds;
         this.events = events;
+        this.expiry = expiry;
         this.clock = clock;
         this.ttl = Duration.ofMinutes(ttlMinutes);
     }
@@ -45,6 +47,9 @@ public class HoldService {
         Seat seat = seats.findById(seatId)
                 .filter(s -> s.getEventId().equals(eventId))
                 .orElseThrow(() -> new NotFoundException("Seat " + seatId + " not found for event " + eventId + "."));
+
+        // Lazy expiry: if the seat's previous hold is overdue, free it now instead of waiting for the sweeper.
+        expiry.expireIfStale(seat.getId());
 
         if (seats.claim(seat.getId()) == 0) {
             throw new ConflictException("Seat " + seat.getLabel() + " is not available.");

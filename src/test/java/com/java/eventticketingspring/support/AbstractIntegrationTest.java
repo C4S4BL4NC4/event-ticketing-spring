@@ -8,8 +8,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 /**
  * Base class for integration tests: real PostgreSQL via Testcontainers,
  * schema created by the real Flyway migrations (no H2, no ddl-auto).
+ *
+ * The background hold sweeper is off by default so tests stay deterministic;
+ * tests that need it enable it explicitly.
  */
-@SpringBootTest
+@SpringBootTest(properties = "app.holds.sweeper.enabled=false")
 @Testcontainers
 public abstract class AbstractIntegrationTest {
 
