@@ -1,0 +1,26 @@
+# Render Blueprint: New + > Blueprint > pick this repo. Creates the database and the web service.
+databases:
+  - name: ticketing-db
+    databaseName: ticketing
+    user: ticketing
+    plan: free
+
+services:
+  - type: web
+    name: event-ticketing
+    runtime: docker          # builds the repo's Dockerfile
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: ticketing-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: ticketing-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: ticketing-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: ticketing-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: ticketing-db, property: password }
+      - key: JWT_SECRET
+        generateValue: true   # random, never committed
