@@ -31,6 +31,12 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
             + "where s.id = :id and s.status = com.java.eventticketingspring.seat.SeatStatus.HELD")
     int release(@Param("id") Long id);
 
+    /** HELD -> BOOKED when payment succeeds. Returns 0 if the seat was not HELD (invariant violation). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Seat s set s.status = com.java.eventticketingspring.seat.SeatStatus.BOOKED, s.version = s.version + 1 "
+            + "where s.id = :id and s.status = com.java.eventticketingspring.seat.SeatStatus.HELD")
+    int book(@Param("id") Long id);
+
     /** Bulk version of {@link #release}, used by the expiry sweeper. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Seat s set s.status = com.java.eventticketingspring.seat.SeatStatus.AVAILABLE, s.version = s.version + 1 "
