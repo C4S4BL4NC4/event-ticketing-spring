@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -85,7 +86,9 @@ public class GlobalExceptionHandler {
         return validation(errors);
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    // PropertyReferenceException: client asked to sort by a field that doesn't exist.
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
+            PropertyReferenceException.class})
     ProblemDetail badRequest(Exception ex) {
         return problem(HttpStatus.BAD_REQUEST, "bad-request", "Bad request",
                 "Malformed request or invalid parameter value.");
