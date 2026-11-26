@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Auth", description = "Register and log in to get a JWT")
+@io.swagger.v3.oas.annotations.security.SecurityRequirements // public endpoints: no token needed
 public class AuthController {
 
     private final AuthService auth;

@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Bookings", description = "Pay for a hold and list your bookings")
 @PreAuthorize("hasRole('CUSTOMER')")
 public class BookingController {
 
@@ -41,6 +42,10 @@ public class BookingController {
      * Pays for a hold and confirms the booking. Safe to retry: repeating the request with the same
      * Idempotency-Key returns the original booking and does not charge again.
      */
+    @io.swagger.v3.oas.annotations.Operation(summary = "Pay for a hold and confirm the booking",
+            description = "Idempotent: repeating the request with the same Idempotency-Key returns the original booking "
+                    + "(header `Idempotent-Replayed: true`) and never charges twice. Payment token `tok_decline` simulates a "
+                    + "declined card (402); everything is rolled back and the hold stays active.")
     @PostMapping("/holds/{holdId}/pay")
     public ResponseEntity<BookingResponse> pay(
             @AuthenticationPrincipal Jwt jwt,

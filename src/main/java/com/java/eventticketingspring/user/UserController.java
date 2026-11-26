@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/users")
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Users", description = "The authenticated user")
 public class UserController {
 
     public record MeResponse(Long id, String email, String role) {}

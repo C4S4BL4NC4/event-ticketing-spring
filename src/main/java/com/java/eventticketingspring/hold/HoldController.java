@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Holds", description = "Customers reserve a seat for 10 minutes before paying")
 @PreAuthorize("hasRole('CUSTOMER')")
 public class HoldController {
 
@@ -34,6 +35,8 @@ public class HoldController {
         this.holds = holds;
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "Hold a seat for 10 minutes",
+            description = "Returns 409 if the seat is already held or booked. Safe under concurrent requests: exactly one customer wins.")
     @PostMapping("/events/{eventId}/holds")
     @ResponseStatus(HttpStatus.CREATED)
     public HoldResponse hold(

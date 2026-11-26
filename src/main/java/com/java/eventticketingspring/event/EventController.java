@@ -26,6 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/events")
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Events & seats",
+        description = "Organizers create events and seats; everyone signed in can browse")
 public class EventController {
 
     private final EventService events;
