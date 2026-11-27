@@ -4,7 +4,7 @@ A Spring Boot backend where **organizers** publish events with seats and **custo
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-**Live demo:** _add your Render URL here after deploying_ &nbsp;·&nbsp; **Swagger UI:** `/swagger-ui.html`
+**Live demo:** [ Render URL here after deploying_](https://event-ticketing-269l.onrender.com) &nbsp;·&nbsp; **Swagger UI:** `/swagger-ui.html`
 
 ## The problems this project solves
 
