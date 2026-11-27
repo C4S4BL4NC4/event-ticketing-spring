@@ -4,7 +4,9 @@ A Spring Boot backend where **organizers** publish events with seats and **custo
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-**Live demo:** [ Render URL here after deploying_](https://event-ticketing-269l.onrender.com/swagger-ui.html) &nbsp;·&nbsp; **Swagger UI:** `/swagger-ui.html`
+**Live demo:** <https://event-ticketing-269l.onrender.com> &nbsp;·&nbsp; **Swagger UI:** <https://event-ticketing-269l.onrender.com/swagger-ui.html>
+
+> Hosted on Render's free tier: the first request after a quiet period can take up to a minute while the instance wakes up.
 
 ## The problems this project solves
 
