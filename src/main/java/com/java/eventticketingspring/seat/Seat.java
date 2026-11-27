@@ -10,9 +10,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
+/** Seat status changes only through the atomic updates in {@link SeatRepository}, so there are no setters. */
 @Entity
 @Table(name = "seats")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Seat {
 
     @Id
@@ -30,25 +36,15 @@ public class Seat {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private SeatStatus status;
+    private SeatStatus status = SeatStatus.AVAILABLE;
 
     /** Optimistic lock: a concurrent update to the same seat fails instead of silently overwriting. */
     @Version
     private long version;
 
-    protected Seat() {}
-
     public Seat(Long eventId, String label, BigDecimal price) {
         this.eventId = eventId;
         this.label = label;
         this.price = price;
-        this.status = SeatStatus.AVAILABLE;
     }
-
-    public Long getId() { return id; }
-    public Long getEventId() { return eventId; }
-    public String getLabel() { return label; }
-    public BigDecimal getPrice() { return price; }
-    public SeatStatus getStatus() { return status; }
-    public long getVersion() { return version; }
 }

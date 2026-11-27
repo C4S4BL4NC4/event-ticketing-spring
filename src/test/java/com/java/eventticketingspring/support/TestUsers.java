@@ -12,6 +12,15 @@ public final class TestUsers {
 
     private TestUsers() {}
 
+    /** {@code count} distinct registered customers, as "Bearer ..." header values. */
+    public static java.util.List<String> customers(MockMvc mvc, int count) throws Exception {
+        java.util.List<String> bearers = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            bearers.add(bearer(mvc, "CUSTOMER"));
+        }
+        return bearers;
+    }
+
     public static String bearer(MockMvc mvc, String role) throws Exception {
         String body = "{\"email\":\"%s@example.com\",\"password\":\"password123\",\"role\":\"%s\"}"
                 .formatted(UUID.randomUUID(), role);

@@ -4,21 +4,18 @@ import com.java.eventticketingspring.event.EventService;
 import com.java.eventticketingspring.seat.SeatDtos.CreateSeatsRequest;
 import java.util.List;
 import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class SeatService {
 
     private final SeatRepository seats;
     private final EventService events;
-
-    public SeatService(SeatRepository seats, EventService events) {
-        this.seats = seats;
-        this.events = events;
-    }
 
     @Transactional
     public List<Seat> create(Long eventId, Long organizerId, CreateSeatsRequest req) {

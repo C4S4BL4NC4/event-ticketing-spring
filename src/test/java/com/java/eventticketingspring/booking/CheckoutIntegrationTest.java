@@ -18,37 +18,30 @@ import com.java.eventticketingspring.payment.PaymentRepository;
 import com.java.eventticketingspring.seat.SeatRepository;
 import com.java.eventticketingspring.seat.SeatStatus;
 import com.java.eventticketingspring.support.AbstractIntegrationTest;
+import com.java.eventticketingspring.support.Json;
 import com.java.eventticketingspring.support.MutableClock;
 import com.java.eventticketingspring.support.MutableClockConfig;
+import com.java.eventticketingspring.support.Race;
 import com.java.eventticketingspring.support.TestEvents;
 import com.java.eventticketingspring.support.TestEvents.Created;
 import com.java.eventticketingspring.support.TestUsers;
-import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Callable;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@AutoConfigureMockMvc
 @Import(MutableClockConfig.class)
 class CheckoutIntegrationTest extends AbstractIntegrationTest {
 
-    @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
     @Autowired SeatRepository seats;
     @Autowired SeatHoldRepository holds;
@@ -70,17 +63,15 @@ class CheckoutIntegrationTest extends AbstractIntegrationTest {
         alice = TestUsers.bearer(mvc, "CUSTOMER");
         bob = TestUsers.bearer(mvc, "CUSTOMER");
         event = TestEvents.eventWithSeats(mvc, organizer, 2);
-        aliceId = ((Number) JsonPath.read(
-                mvc.perform(get("/api/v1/users/me").header("Authorization", alice)).andReturn().getResponse().getContentAsString(),
-                "$.id")).longValue();
+        aliceId = Json.longAt(mvc.perform(get("/api/v1/users/me").header("Authorization", alice))
+                .andReturn().getResponse().getContentAsString(), "$.id");
         holdId = holdSeat(alice, event.firstSeatId());
     }
 
     private long holdSeat(String bearer, long seatId) throws Exception {
-        String body = mvc.perform(post("/api/v1/events/{id}/holds", event.eventId()).header("Authorization", bearer)
+        return Json.longAt(mvc.perform(post("/api/v1/events/{id}/holds", event.eventId()).header("Authorization", bearer)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"seatId\":%d}".formatted(seatId)))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
     }
 
     private ResultActions pay(String bearer, long hold, String key, String token) throws Exception {
@@ -154,30 +145,12 @@ class CheckoutIntegrationTest extends AbstractIntegrationTest {
     @Test
     void concurrentDuplicateRequestsWithSameKeyProduceOneBookingAndOneCharge() throws Exception {
         String key = newKey();
-        int threads = 8;
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        CountDownLatch ready = new CountDownLatch(threads);
-        CountDownLatch go = new CountDownLatch(1);
-        List<Future<MockHttpServletResponse>> futures = new ArrayList<>();
-        for (int i = 0; i < threads; i++) {
-            futures.add(pool.submit(() -> {
-                ready.countDown();
-                go.await();
-                return pay(alice, holdId, key, "tok_visa").andReturn().getResponse();
-            }));
-        }
-        ready.await();
-        go.countDown();
+        List<MockHttpServletResponse> responses =
+                Race.run(8, () -> pay(alice, holdId, key, "tok_visa").andReturn().getResponse());
 
-        List<Long> bookingIds = new ArrayList<>();
-        for (Future<MockHttpServletResponse> f : futures) {
-            MockHttpServletResponse r = f.get(30, TimeUnit.SECONDS);
-            assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(201);
-            bookingIds.add(((Number) JsonPath.read(r.getContentAsString(), "$.id")).longValue());
-        }
-        pool.shutdown();
-
-        assertThat(bookingIds).as("every duplicate got the same booking").containsOnly(bookingIds.get(0));
+        assertThat(responses).extracting(MockHttpServletResponse::getStatus).containsOnly(201);
+        assertThat(responses).extracting(r -> Json.longAt(r.getContentAsString(), "$.id"))
+                .as("every duplicate got the same booking").hasSize(8).containsOnly(Json.longAt(responses.get(0).getContentAsString(), "$.id"));
         verify(gateway, times(1)).charge(anyString(), any(), anyString());
         assertThat(payments.countByHoldId(holdId)).isEqualTo(1);
         assertThat(bookings.countByUserId(aliceId)).isEqualTo(1);
@@ -185,31 +158,13 @@ class CheckoutIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void concurrentPaymentsWithDifferentKeysForOneHoldYieldExactlyOneBooking() throws Exception {
-        int threads = 8;
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        CountDownLatch ready = new CountDownLatch(threads);
-        CountDownLatch go = new CountDownLatch(1);
-        List<Future<Integer>> futures = new ArrayList<>();
-        for (int i = 0; i < threads; i++) {
-            String key = newKey();
-            futures.add(pool.submit(() -> {
-                ready.countDown();
-                go.await();
-                return pay(alice, holdId, key, "tok_visa").andReturn().getResponse().getStatus();
-            }));
-        }
-        ready.await();
-        go.countDown();
+        // Each attempt uses its own key, so only the hold itself can stop the duplicates.
+        List<Callable<Integer>> attempts = IntStream.range(0, 8)
+                .<Callable<Integer>>mapToObj(i -> () -> pay(alice, holdId, newKey(), "tok_visa").andReturn().getResponse().getStatus())
+                .toList();
+        List<Integer> statuses = Race.run(attempts);
 
-        int created = 0;
-        for (Future<Integer> f : futures) {
-            int s = f.get(30, TimeUnit.SECONDS);
-            if (s == 201) created++;
-            else assertThat(s).isEqualTo(409);
-        }
-        pool.shutdown();
-
-        assertThat(created).isEqualTo(1);
+        assertThat(statuses).containsOnly(201, 409).filteredOn(s -> s == 201).hasSize(1);
         assertThat(bookings.countByUserId(aliceId)).isEqualTo(1);
         verify(gateway, times(1)).charge(anyString(), any(), anyString());
     }

@@ -7,28 +7,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.java.eventticketingspring.seat.SeatRepository;
 import com.java.eventticketingspring.seat.SeatStatus;
 import com.java.eventticketingspring.support.AbstractIntegrationTest;
+import com.java.eventticketingspring.support.Json;
 import com.java.eventticketingspring.support.MutableClock;
 import com.java.eventticketingspring.support.MutableClockConfig;
 import com.java.eventticketingspring.support.TestEvents;
 import com.java.eventticketingspring.support.TestEvents.Created;
 import com.java.eventticketingspring.support.TestUsers;
-import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Hold expiry logic, driven by a controllable clock instead of real waiting. */
-@AutoConfigureMockMvc
 @Import(MutableClockConfig.class)
 class HoldExpiryTest extends AbstractIntegrationTest {
 
-    @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
     @Autowired HoldExpiryService expiry;
     @Autowired SeatRepository seats;
@@ -54,7 +50,7 @@ class HoldExpiryTest extends AbstractIntegrationTest {
 
     private long holdIdOf(ResultActions result) throws Exception {
         String body = result.andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
+        return Json.longAt(body, "$.id");
     }
 
     @Test

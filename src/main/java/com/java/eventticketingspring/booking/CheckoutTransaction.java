@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * through the Spring proxy and still react to a rolled-back transaction.
  */
 @Component
+@RequiredArgsConstructor
 class CheckoutTransaction {
 
     private final SeatHoldRepository holds;
@@ -31,17 +33,8 @@ class CheckoutTransaction {
     private final BookingRepository bookings;
     private final PaymentRepository payments;
     private final PaymentGateway gateway;
+    private final BookingMapper mapper;
     private final Clock clock;
-
-    CheckoutTransaction(SeatHoldRepository holds, SeatRepository seats, BookingRepository bookings,
-                        PaymentRepository payments, PaymentGateway gateway, Clock clock) {
-        this.holds = holds;
-        this.seats = seats;
-        this.bookings = bookings;
-        this.payments = payments;
-        this.gateway = gateway;
-        this.clock = clock;
-    }
 
     /**
      * All-or-nothing: claim idempotency key -> convert hold -> book seat -> create booking -> charge.
@@ -49,8 +42,7 @@ class CheckoutTransaction {
      */
     @Transactional
     BookingResponse process(Long userId, Long holdId, String idempotencyKey, String paymentToken) {
-        SeatHold hold = holds.findById(holdId)
-                .orElseThrow(() -> new NotFoundException("Hold " + holdId + " not found."));
+        SeatHold hold = holds.findById(holdId).orElseThrow(() -> new NotFoundException("Hold " + holdId + " not found."));
         if (!hold.getUserId().equals(userId)) {
             throw new ForbiddenException("You can only pay for your own holds.");
         }
@@ -81,7 +73,7 @@ class CheckoutTransaction {
         Payment saved = payments.findById(payment.getId()).orElseThrow();
         saved.markSucceeded(booking.getId());
         payments.saveAndFlush(saved);
-        return BookingResponse.from(booking);
+        return mapper.toResponse(booking);
     }
 
     /** Returns the stored result if this (user, key) was already processed. */
@@ -91,7 +83,7 @@ class CheckoutTransaction {
             if (!p.getHoldId().equals(holdId)) {
                 throw new ConflictException("This Idempotency-Key was already used for a different request.");
             }
-            return bookings.findById(p.getBookingId()).map(BookingResponse::from).orElseThrow();
+            return mapper.toResponse(bookings.findById(p.getBookingId()).orElseThrow());
         });
     }
 }

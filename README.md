@@ -112,7 +112,9 @@ flowchart LR
     Ctl -.->|errors| EH[GlobalExceptionHandler<br/>RFC 7807]
 ```
 
-Packages under `com.java.eventticketingspring`: `auth`, `user`, `event`, `seat`, `hold`, `booking`, `payment`, `common`.
+Packages under `com.java.eventticketingspring`: `auth`, `user`, `event`, `seat`, `hold`, `booking`, `payment`, `common`. Each feature package holds its entity, repository, service, controller, DTO records and a MapStruct mapper.
+
+Boilerplate is kept out of the way on purpose: **Lombok** generates getters, constructors and loggers (`@Getter`, `@RequiredArgsConstructor`, `@Slf4j`); **MapStruct** generates the entity-to-DTO mappers at compile time (no reflection, and a missing field is a compile error rather than a runtime surprise); a `@CurrentUserId` annotation injects the authenticated user's id into controllers; and expected failures extend one `ApiException`, so the exception handler needs no new code for a new error type.
 
 ### Data model
 
@@ -188,4 +190,4 @@ Holding a seat runs one statement: `UPDATE seats SET status='HELD' WHERE id=? AN
 
 ## Tech stack
 
-Java 21 · Spring Boot 4 · Spring Security (JWT) · Spring Data JPA / Hibernate · PostgreSQL 16 · Flyway · springdoc OpenAPI · JUnit 5 · Testcontainers · Docker Compose · GitHub Actions
+Java 21 · Spring Boot 4 · Spring Security (JWT) · Spring Data JPA / Hibernate · PostgreSQL 16 · Flyway · Lombok · MapStruct · springdoc OpenAPI · JUnit 5 · Testcontainers · Docker Compose · GitHub Actions

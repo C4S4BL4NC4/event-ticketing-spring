@@ -16,10 +16,5 @@ public final class EventDtos {
             @NotNull @Future Instant startsAt) {}
 
     public record EventResponse(
-            Long id, Long organizerId, String name, String venue, Instant startsAt, EventStatus status) {
-
-        public static EventResponse from(Event e) {
-            return new EventResponse(e.getId(), e.getOrganizerId(), e.getName(), e.getVenue(), e.getStartsAt(), e.getStatus());
-        }
-    }
+            Long id, Long organizerId, String name, String venue, Instant startsAt, EventStatus status) {}
 }

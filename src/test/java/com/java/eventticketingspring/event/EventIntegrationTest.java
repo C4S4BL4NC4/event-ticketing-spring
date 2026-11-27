@@ -6,23 +6,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.java.eventticketingspring.support.AbstractIntegrationTest;
+import com.java.eventticketingspring.support.Json;
 import com.java.eventticketingspring.support.TestUsers;
-import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 
-@AutoConfigureMockMvc
 class EventIntegrationTest extends AbstractIntegrationTest {
-
-    @Autowired
-    MockMvc mvc;
 
     String organizer;
     String otherOrganizer;
@@ -45,7 +38,7 @@ class EventIntegrationTest extends AbstractIntegrationTest {
                         .content(eventJson(name, Instant.now().plus(30, ChronoUnit.DAYS))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
+        return Json.longAt(body, "$.id");
     }
 
     private String seatsJson(String prefix, int count) {

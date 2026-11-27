@@ -9,9 +9,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "payments")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Payment {
 
     @Id
@@ -32,31 +37,20 @@ public class Payment {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private PaymentStatus status;
+    private PaymentStatus status = PaymentStatus.PENDING;
 
     @Column(name = "idempotency_key", nullable = false, updatable = false)
     private String idempotencyKey;
-
-    protected Payment() {}
 
     public Payment(Long userId, Long holdId, BigDecimal amount, String idempotencyKey) {
         this.userId = userId;
         this.holdId = holdId;
         this.amount = amount;
         this.idempotencyKey = idempotencyKey;
-        this.status = PaymentStatus.PENDING;
     }
 
     public void markSucceeded(Long bookingId) {
         this.bookingId = bookingId;
         this.status = PaymentStatus.SUCCEEDED;
     }
-
-    public Long getId() { return id; }
-    public Long getUserId() { return userId; }
-    public Long getHoldId() { return holdId; }
-    public Long getBookingId() { return bookingId; }
-    public BigDecimal getAmount() { return amount; }
-    public PaymentStatus getStatus() { return status; }
-    public String getIdempotencyKey() { return idempotencyKey; }
 }

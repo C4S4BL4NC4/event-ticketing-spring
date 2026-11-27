@@ -15,9 +15,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "bookings")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Booking {
 
     @Id
@@ -29,7 +34,7 @@ public class Booking {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private BookingStatus status;
+    private BookingStatus status = BookingStatus.CONFIRMED;
 
     @Column(nullable = false, precision = 10, scale = 2, updatable = false)
     private BigDecimal total;
@@ -42,20 +47,10 @@ public class Booking {
     @Column(name = "seat_id")
     private Set<Long> seatIds = new HashSet<>();
 
-    protected Booking() {}
-
     public Booking(Long userId, BigDecimal total, Set<Long> seatIds, Instant createdAt) {
         this.userId = userId;
         this.total = total;
-        this.seatIds = new HashSet<>(seatIds);
+        this.seatIds.addAll(seatIds);
         this.createdAt = createdAt;
-        this.status = BookingStatus.CONFIRMED;
     }
-
-    public Long getId() { return id; }
-    public Long getUserId() { return userId; }
-    public BookingStatus getStatus() { return status; }
-    public BigDecimal getTotal() { return total; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Set<Long> getSeatIds() { return seatIds; }
 }

@@ -9,30 +9,20 @@ import com.java.eventticketingspring.event.EventStatus;
 import com.java.eventticketingspring.seat.Seat;
 import com.java.eventticketingspring.seat.SeatRepository;
 import java.time.Clock;
-import java.time.Duration;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class HoldService {
 
     private final SeatRepository seats;
     private final SeatHoldRepository holds;
     private final EventService events;
     private final HoldExpiryService expiry;
+    private final HoldProperties props;
     private final Clock clock;
-    private final Duration ttl;
-
-    public HoldService(SeatRepository seats, SeatHoldRepository holds, EventService events, HoldExpiryService expiry,
-                       Clock clock, @Value("${app.holds.ttl-minutes:10}") long ttlMinutes) {
-        this.seats = seats;
-        this.holds = holds;
-        this.events = events;
-        this.expiry = expiry;
-        this.clock = clock;
-        this.ttl = Duration.ofMinutes(ttlMinutes);
-    }
 
     /**
      * Reserves a seat for the customer for the hold TTL. Concurrency safety comes from the atomic
@@ -54,14 +44,13 @@ public class HoldService {
         if (seats.claim(seat.getId()) == 0) {
             throw new ConflictException("Seat " + seat.getLabel() + " is not available.");
         }
-        return holds.saveAndFlush(new SeatHold(seat.getId(), userId, clock.instant().plus(ttl)));
+        return holds.saveAndFlush(new SeatHold(seat.getId(), userId, clock.instant().plus(props.ttl())));
     }
 
     /** Customer gives the seat back before paying. */
     @Transactional
     public void release(Long userId, Long holdId) {
-        SeatHold hold = holds.findById(holdId)
-                .orElseThrow(() -> new NotFoundException("Hold " + holdId + " not found."));
+        SeatHold hold = holds.findById(holdId).orElseThrow(() -> new NotFoundException("Hold " + holdId + " not found."));
         if (!hold.getUserId().equals(userId)) {
             throw new ForbiddenException("You can only release your own holds.");
         }

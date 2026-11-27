@@ -1,9 +1,7 @@
 package com.java.eventticketingspring.support;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.springframework.http.MediaType;
@@ -22,19 +20,13 @@ public final class TestEvents {
                         .content("{\"name\":\"Test Event\",\"venue\":\"Arena\",\"startsAt\":\"%s\"}"
                                 .formatted(Instant.now().plus(30, ChronoUnit.DAYS))))
                 .andReturn().getResponse().getContentAsString();
-        long eventId = ((Number) JsonPath.read(event, "$.id")).longValue();
+        long eventId = Json.longAt(event, "$.id");
 
         String seats = mvc.perform(post("/api/v1/events/{id}/seats", eventId).header("Authorization", organizerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"prefix\":\"S\",\"count\":%d,\"price\":10.00}".formatted(seatCount)))
                 .andReturn().getResponse().getContentAsString();
-        long firstSeatId = ((Number) JsonPath.read(seats, "$[0].id")).longValue();
+        long firstSeatId = Json.longAt(seats, "$[0].id");
         return new Created(eventId, firstSeatId);
-    }
-
-    public static long seatId(MockMvc mvc, String bearer, long eventId, int index) throws Exception {
-        String body = mvc.perform(get("/api/v1/events/{id}/seats", eventId).header("Authorization", bearer))
-                .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.content[" + index + "].id")).longValue();
     }
 }

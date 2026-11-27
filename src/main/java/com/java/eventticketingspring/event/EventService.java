@@ -3,19 +3,17 @@ package com.java.eventticketingspring.event;
 import com.java.eventticketingspring.common.ForbiddenException;
 import com.java.eventticketingspring.common.NotFoundException;
 import com.java.eventticketingspring.event.EventDtos.CreateEventRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class EventService {
 
     private final EventRepository events;
-
-    public EventService(EventRepository events) {
-        this.events = events;
-    }
 
     @Transactional
     public Event create(Long organizerId, CreateEventRequest req) {

@@ -7,22 +7,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.java.eventticketingspring.support.AbstractIntegrationTest;
+import com.java.eventticketingspring.support.Json;
 import com.java.eventticketingspring.support.TestEvents;
 import com.java.eventticketingspring.support.TestEvents.Created;
 import com.java.eventticketingspring.support.TestUsers;
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 
-@AutoConfigureMockMvc
 class HoldIntegrationTest extends AbstractIntegrationTest {
-
-    @Autowired
-    MockMvc mvc;
 
     String organizer;
     String alice;
@@ -81,7 +74,7 @@ class HoldIntegrationTest extends AbstractIntegrationTest {
     void releasingAHoldFreesTheSeatForSomeoneElse() throws Exception {
         String body = hold(alice, event.firstSeatId()).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        long holdId = ((Number) JsonPath.read(body, "$.id")).longValue();
+        long holdId = Json.longAt(body, "$.id");
 
         mvc.perform(delete("/api/v1/holds/{id}", holdId).header("Authorization", alice))
                 .andExpect(status().isNoContent());
@@ -92,7 +85,7 @@ class HoldIntegrationTest extends AbstractIntegrationTest {
     @Test
     void cannotReleaseSomeoneElsesHold() throws Exception {
         String body = hold(alice, event.firstSeatId()).andReturn().getResponse().getContentAsString();
-        long holdId = ((Number) JsonPath.read(body, "$.id")).longValue();
+        long holdId = Json.longAt(body, "$.id");
 
         mvc.perform(delete("/api/v1/holds/{id}", holdId).header("Authorization", bob))
                 .andExpect(status().isForbidden());
@@ -101,7 +94,7 @@ class HoldIntegrationTest extends AbstractIntegrationTest {
     @Test
     void releasingTwiceIsConflict() throws Exception {
         String body = hold(alice, event.firstSeatId()).andReturn().getResponse().getContentAsString();
-        long holdId = ((Number) JsonPath.read(body, "$.id")).longValue();
+        long holdId = Json.longAt(body, "$.id");
         mvc.perform(delete("/api/v1/holds/{id}", holdId).header("Authorization", alice)).andExpect(status().isNoContent());
         mvc.perform(delete("/api/v1/holds/{id}", holdId).header("Authorization", alice)).andExpect(status().isConflict());
     }

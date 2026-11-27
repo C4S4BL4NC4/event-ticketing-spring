@@ -6,14 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.java.eventticketingspring.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.web.servlet.MockMvc;
 
-@AutoConfigureMockMvc
 class OpenApiDocsTest extends AbstractIntegrationTest {
-
-    @Autowired MockMvc mvc;
 
     @Test
     void apiDocsArePublicAndDescribeTheApi() throws Exception {
@@ -22,6 +16,9 @@ class OpenApiDocsTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.info.title").value("Event Ticketing API"))
                 .andExpect(jsonPath("$.paths['/api/v1/holds/{holdId}/pay'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/events/{eventId}/holds'].post").exists())
+                // @CurrentUserId is injected from the JWT, so it must not appear as an API parameter.
+                .andExpect(jsonPath("$.paths['/api/v1/holds/{holdId}/pay'].post.parameters[*].name")
+                        .value(org.hamcrest.Matchers.containsInAnyOrder("holdId", "Idempotency-Key")))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
     }
 

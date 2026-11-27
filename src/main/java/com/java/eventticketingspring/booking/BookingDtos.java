@@ -12,12 +12,5 @@ public final class BookingDtos {
 
     public record PayRequest(@NotBlank @Size(max = 200) String paymentToken) {}
 
-    public record BookingResponse(Long id, BookingStatus status, BigDecimal total, List<Long> seatIds, Instant createdAt) {
-
-        /** Call inside a transaction: seatIds is a lazy collection. */
-        public static BookingResponse from(Booking b) {
-            return new BookingResponse(b.getId(), b.getStatus(), b.getTotal(),
-                    b.getSeatIds().stream().sorted().toList(), b.getCreatedAt());
-        }
-    }
+    public record BookingResponse(Long id, BookingStatus status, BigDecimal total, List<Long> seatIds, Instant createdAt) {}
 }

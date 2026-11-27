@@ -7,23 +7,19 @@ import com.java.eventticketingspring.common.ConflictException;
 import com.java.eventticketingspring.user.User;
 import com.java.eventticketingspring.user.UserRepository;
 import java.util.Locale;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class AuthService {
 
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
-
-    public AuthService(UserRepository users, PasswordEncoder encoder, JwtService jwt) {
-        this.users = users;
-        this.encoder = encoder;
-        this.jwt = jwt;
-    }
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
@@ -32,8 +28,7 @@ public class AuthService {
             throw new ConflictException("Email is already registered.");
         }
         // The UNIQUE(email) constraint still backs this check if two requests race.
-        User user = users.saveAndFlush(new User(email, encoder.encode(req.password()), req.role()));
-        return toResponse(user);
+        return toResponse(users.saveAndFlush(new User(email, encoder.encode(req.password()), req.role())));
     }
 
     @Transactional(readOnly = true)

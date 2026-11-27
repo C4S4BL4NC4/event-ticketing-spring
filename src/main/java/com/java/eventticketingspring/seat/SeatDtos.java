@@ -18,10 +18,5 @@ public final class SeatDtos {
             @NotNull @Min(1) @Max(500) Integer count,
             @NotNull @Positive BigDecimal price) {}
 
-    public record SeatResponse(Long id, String label, BigDecimal price, SeatStatus status) {
-
-        public static SeatResponse from(Seat s) {
-            return new SeatResponse(s.getId(), s.getLabel(), s.getPrice(), s.getStatus());
-        }
-    }
+    public record SeatResponse(Long id, String label, BigDecimal price, SeatStatus status) {}
 }

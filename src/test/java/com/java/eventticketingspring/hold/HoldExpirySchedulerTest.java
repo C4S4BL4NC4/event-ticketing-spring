@@ -16,22 +16,18 @@ import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
 
 /** Proves the @Scheduled sweeper is actually wired up and frees seats on its own. */
-@AutoConfigureMockMvc
 @Import(MutableClockConfig.class)
 @TestPropertySource(properties = {"app.holds.sweeper.enabled=true", "app.holds.sweep-interval-ms=100"})
 // This context runs a live sweeper on a moved clock; discard it so it can't touch other tests' data.
 @DirtiesContext
 class HoldExpirySchedulerTest extends AbstractIntegrationTest {
 
-    @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
     @Autowired SeatRepository seats;
 
